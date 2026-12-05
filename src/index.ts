@@ -87,6 +87,7 @@ export {
 } from "./normalization/range.js";
 
 export { createCondition, validateConditions, type Condition } from "./query/condition.js";
+export { validateStructuredConditions } from "./query/condition-validator.js";
 export {
   KeywordSearch,
   type KeywordSearchOptions,

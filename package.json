@@ -1,6 +1,6 @@
 {
   "name": "@kapoorlabs/kiara-ts",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": false,
   "description": "Browser-first TypeScript port of Kiara DB",
   "type": "module",

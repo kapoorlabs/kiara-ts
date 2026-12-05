@@ -17,7 +17,7 @@ const CONTAINS_OPERATORS = new Set<OperatorType>([
   Operator.NOT_CONTAINS,
 ]);
 
-function isCollectionSecondaryType(secondaryType: string | undefined): boolean {
+export function isCollectionSecondaryType(secondaryType: string | undefined): boolean {
   return (
     secondaryType === "commaSeparatedStrings" ||
     secondaryType === "commaSeparatedNumbers" ||
@@ -26,7 +26,7 @@ function isCollectionSecondaryType(secondaryType: string | undefined): boolean {
   );
 }
 
-function isRangeSecondaryType(secondaryType: string | undefined): boolean {
+export function isRangeSecondaryType(secondaryType: string | undefined): boolean {
   return (
     secondaryType === "numericRange" ||
     secondaryType === "dateRange" ||

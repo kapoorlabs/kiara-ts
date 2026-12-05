@@ -1,9 +1,11 @@
 import { QueryValidationError } from "../errors.js";
-import { normalizeDateTimeToEpochSecond, normalizeDateToEpochDay } from "../normalization/date.js";
-import { normalizeJavaLongKey, normalizeNativeNumber } from "../normalization/numeric.js";
-import { parseDateRangeValue, parseDateTimeRangeValue, parseNumericRangeValue } from "../normalization/range.js";
+import { rangePoint, resolveConditionFields } from "../query/condition-validator.js";
 import { validateConditions, type Condition } from "../query/condition.js";
-import { validateOperatorCompatibility } from "../query/operator-compatibility.js";
+import {
+  isCollectionSecondaryType as isCollection,
+  isRangeSecondaryType as isRange,
+  validateOperatorCompatibility,
+} from "../query/operator-compatibility.js";
 import { Operator } from "../query/operator.js";
 import type { FieldName, SchemaField } from "../schema/types.js";
 import { normalizeConditionValue } from "./index-builder.js";
@@ -19,22 +21,6 @@ import {
   NormalizationProfile, type AnyModel, type NormalizedScalar, type PreparedStoreData,
 } from "./types.js";
 
-interface OrderedCondition<T extends object> {
-  readonly condition: Condition<T>;
-  readonly order: number;
-}
-
-function isCollection(type: string | undefined): boolean {
-  return type === "commaSeparatedStrings" || type === "commaSeparatedNumbers"
-    || type === "commaSeparatedDates" || type === "commaSeparatedDateTimes";
-}
-
-function isRange(type: string | undefined): boolean {
-  return type === "numericRange" || type === "commaSeparatedNumericRanges"
-    || type === "dateRange" || type === "commaSeparatedDateRanges"
-    || type === "dateTimeRange" || type === "commaSeparatedDateTimeRanges";
-}
-
 function compareOrdered(left: NormalizedScalar, right: NormalizedScalar): number {
   if (left === null && right === null) return 0;
   if (left === null) return -1;
@@ -44,77 +30,13 @@ function compareOrdered(left: NormalizedScalar, right: NormalizedScalar): number
   return leftText < rightText ? -1 : leftText > rightText ? 1 : 0;
 }
 
-function rangePoint(
-  field: SchemaField<AnyModel, string>,
-  value: unknown,
-  profile: NormalizationProfile,
-): { prefix: string; point: number | bigint } {
-  if (typeof value === "number" || typeof value === "bigint") return { prefix: "", point: value };
-  if (typeof value !== "string") {
-    throw new QueryValidationError(
-      `Range query value for field "${field.name}" must be string/number/bigint.`,
-      "QUERY_INVALID_CONDITION", { field: field.name, valueType: typeof value },
-    );
-  }
-  const date = field.secondaryType === "dateRange" || field.secondaryType === "commaSeparatedDateRanges";
-  const dateTime = field.secondaryType === "dateTimeRange" || field.secondaryType === "commaSeparatedDateTimeRanges";
-  if (value.includes("->")) {
-    if (date) return { prefix: "", point: parseDateRangeValue(value, field.format).lower };
-    if (dateTime) return { prefix: "", point: parseDateTimeRangeValue(value, field.format).lower };
-    const parsed = parseNumericRangeValue(value, profile, field.numericStartPos ?? 0);
-    return { prefix: parsed.prefix, point: parsed.lower };
-  }
-  if (date) return { prefix: "", point: normalizeDateToEpochDay(value, field.format) };
-  if (dateTime) return { prefix: "", point: normalizeDateTimeToEpochSecond(value, field.format) };
-  const start = Math.max(0, field.numericStartPos ?? 0);
-  const point = profile === NormalizationProfile.JAVA
-    ? normalizeJavaLongKey(start ? value.slice(start) : value)
-    : normalizeNativeNumber(start ? value.slice(start) : value);
-  if (typeof point !== "number" && typeof point !== "bigint") {
-    throw new QueryValidationError(
-      `Range query value for field "${field.name}" must resolve to a numeric point.`,
-      "QUERY_INVALID_CONDITION", { field: field.name, value },
-    );
-  }
-  return { prefix: start ? value.slice(0, start) : "", point };
-}
-
-function orderedConditions<T extends object>(
-  data: PreparedStoreData<T>,
-  conditions: readonly Condition<T>[],
-): OrderedCondition<T>[] {
-  const fieldOrder = new Map(data.schema.fields.map((field, index) => [field.name, index]));
-  const ordered: OrderedCondition<T>[] = [];
-  for (let i = 0; i < conditions.length; i++) {
-    const condition = conditions[i]!;
-    const schemaField = data.schema.fieldMap.get(condition.field);
-    if (!schemaField) {
-      throw new QueryValidationError(`Unknown field "${condition.field}" in condition.`,
-        "QUERY_INVALID_CONDITION", { field: condition.field });
-    }
-    if (schemaField.ignoreIndex) {
-      throw new QueryValidationError(
-        `Field "${condition.field}" is marked ignoreIndex and cannot be used in search conditions.`,
-        "QUERY_INVALID_CONDITION", { field: condition.field, operator: condition.operator },
-      );
-    }
-    const order = fieldOrder.get(condition.field);
-    if (order === undefined) {
-      throw new QueryValidationError(`Unknown field "${condition.field}" in condition.`,
-        "QUERY_INVALID_CONDITION", { field: condition.field });
-    }
-    ordered.push({ condition, order });
-  }
-  return ordered.sort((left, right) => left.order - right.order);
-}
-
 function buildSearchPlan<T extends object>(
   data: PreparedStoreData<T>,
   index: ExecutionIndex,
   conditions: readonly Condition<T>[],
   work?: IndexWork,
 ): PostingPlan | undefined {
-  const sorted = orderedConditions(data, conditions);
+  const sorted = resolveConditionFields(data.schema, conditions);
   let plan: PostingPlan | undefined;
   for (let i = 0; i < sorted.length;) {
     const current = sorted[i]!;

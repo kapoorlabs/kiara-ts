@@ -73,6 +73,12 @@ Results follow Java; the internal planner does not copy Java's code paths:
 
 - Conditions are grouped and evaluated in schema field order. An empty earlier
   field ends the search before later conditions are validated or executed.
+  `validateStructuredConditions(schema, conditions)` is the additive,
+  validate-only path around the same checks: it resolves fields, operator
+  compatibility, and condition values for **every** condition without reading
+  rows, so it reports what a search would report once it reaches that
+  condition. It shares field resolution and value handling with the engine, and
+  search semantics are unchanged.
 - JAVA and NATIVE normalization remain distinct. Ordered numeric comparisons
   avoid coercing bigints to imprecise Numbers. Only the JAVA profile collapses
   identical source rows.

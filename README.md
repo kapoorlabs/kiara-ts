@@ -254,6 +254,13 @@ console.log(results.map((row) => row.title));
 // ["Cast Away", "Apollo 13"]
 ```
 
+Because conditions run in schema field order, `search()` stops as soon as an
+earlier field matches nothing, which can hide an invalid later condition.
+`validateStructuredConditions(schema, conditions)` checks every condition
+against the schema without reading rows, so a filter panel can report an
+unsupported operator or value up front. See
+[condition validation](./docs/usage.md#condition-validation).
+
 ### 3) Add keyword search with typo correction
 
 Spelling correction applies to fields marked `oneEditAway` (or `predictable`),
@@ -339,6 +346,7 @@ See [worker integration](./docs/usage.md#workers) for background execution.
 | Define fields, choose numeric behavior, or use decorators | [Schemas and decorators](./docs/usage.md#schemas-and-decorators) |
 | Load, prepare, and replace a dataset | [Store lifecycle](./docs/usage.md#store-lifecycle) |
 | Combine filters, query collections, dates, ranges, and nulls | [Structured queries](./docs/usage.md#structured-queries) |
+| Check a filter panel's conditions before searching | [Condition validation](./docs/usage.md#condition-validation) |
 | Select fields and limit results | [Projections and limits](./docs/usage.md#projections-and-limits) |
 | Search keywords with stemming and typo correction | [Keyword search](./docs/usage.md#keyword-search) |
 | Build autocomplete suggestions | [Dictionary and autocomplete](./docs/usage.md#dictionary-and-autocomplete) |

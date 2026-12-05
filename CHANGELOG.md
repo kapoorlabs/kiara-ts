@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.2] - 2026-12-04
+
+### Added
+- **Condition validation.** `validateStructuredConditions(schema, conditions,
+  normalizationProfile?)` validates every condition against a schema without
+  reading rows, so an unsupported operator or unnormalizable value is reported
+  even when a search would short-circuit on an earlier empty field and return
+  `[]`. It throws the same error `search()` raises for that condition. Search
+  behavior is unchanged. Closes #3.
+
 ## [1.2.1] - 2026-11-01
 
 Search behavior now follows the Java Kiara reference implementation

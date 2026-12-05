@@ -10,6 +10,7 @@ import {
   numberField,
   runImportedOracleBatchFromJson,
   textField,
+  validateStructuredConditions,
 } from "./index.js";
 
 interface ExportMovieRow {
@@ -64,5 +65,24 @@ describe("public helper exports", () => {
 
     expect(batch.failed).toBe(0);
     expect(formatOracleBatchMismatchReport(batch)).toContain("documents=1 fixtures=1");
+  });
+
+  it("validates structured conditions without reading rows", () => {
+    const schema = defineSchema<ExportMovieRow>([
+      textField("title", { caseInsensitive: true }),
+      numberField("year"),
+    ]);
+
+    expect(() => validateStructuredConditions(schema, [
+      createCondition<ExportMovieRow, "title">({ field: "title", values: ["Cast Away"] }),
+    ])).not.toThrow();
+
+    expect(() => validateStructuredConditions(schema, [
+      createCondition<ExportMovieRow, "year">({
+        field: "year",
+        operator: Operator.NOT_CONTAINS,
+        values: [2000],
+      }),
+    ])).toThrowError(/NOT_CONTAINS/);
   });
 });

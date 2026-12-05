@@ -258,7 +258,9 @@ a matching member.
 
 Conditions run in **schema field order**, not the order you pass them. When an
 earlier field matches nothing, later conditions are skipped, so an invalid
-condition on a later field returns `[]` instead of throwing.
+condition on a later field returns `[]` instead of throwing. Use
+[condition validation](#condition-validation) to check a filter panel's
+conditions before running a search.
 
 Secondary types are configured on fields and stored as serialized strings:
 
@@ -279,6 +281,33 @@ For a null scalar, use `values: [null]`. On collections,
 collections or a matching member. Range fields accept that operator only for
 Java compatibility: it reads its values as range strings, not points, so use
 `CONTAINS_EITHER` to test points.
+
+### Condition validation
+
+`validateConditions(conditions)` only checks that conditions are well formed
+(non-empty list, a field name, values or `BETWEEN` bounds). It does not know
+about your schema.
+
+`validateStructuredConditions(schema, conditions, normalizationProfile?)`
+checks conditions against a schema without reading any rows, so it reports
+every problem a search would report even when a search would short-circuit to
+`[]` first. It rejects unknown fields, `ignoreIndex` fields, operators a field
+does not support, and values that cannot be normalized for the field's
+secondary type. It throws the first error, with the same code and message
+`store.search()` raises for that condition. The optional profile defaults to
+`NormalizationProfile.JAVA`; pass the profile your store uses when values are
+normalized differently in NATIVE mode.
+
+```ts
+import { validateStructuredConditions } from "@kapoorlabs/kiara-ts";
+
+// Called from a filter panel, before any search, so an unsupported
+// operator is reported even when an earlier filter matches nothing.
+validateStructuredConditions(schema, conditions, store.normalizationProfile);
+```
+
+Validation is a guard, not a preview: it never reads rows and never returns
+results. A valid condition list can still return `[]`.
 
 ## Projections and limits
 
@@ -425,6 +454,10 @@ Catch `KiaraError` to inspect a library error's `code`, `message`, and `details`
 More specific classes include `SchemaValidationError`, `DecoratorError`,
 `NormalizationError`, `QueryValidationError`, and `StoreStateError`.
 Worker requests instead return an error response with `ok: false`.
+Validate a condition list up front with
+[`validateStructuredConditions`](#condition-validation) instead of searching
+and catching, since a search can short-circuit before it reaches an invalid
+condition.
 
 Inspect a prepared store with `getPreparedTrieSnapshot()` or
 `getPreparedData()`. Use `getDiagnosticTrieSerialization()` for diagnostic text.
