@@ -35,13 +35,11 @@ keyword case-sensitivity, `minimumMatch`, and duplicate rows; see the
 npm install @kapoorlabs/kiara-ts
 ```
 
-**ESM only.** The package ships as an ES module (`type: "module"`, `dist/index.js` +
-`dist/index.d.ts`). Use `import` in Node ≥ 14 (or bundlers); `require()` is not
-supported. From CommonJS, use a dynamic import:
-
-```js
-const { Store } = await import("@kapoorlabs/kiara-ts");
-```
+**Works with both `import` and `require()`.** The package ships a dual ESM +
+CommonJS build: `import` resolves to `dist/index.js` and `require()` resolves
+to `dist/cjs/index.js`, so CommonJS Node projects and legacy bundlers load it
+directly. Node projects need Node ≥ 22 (declared in `engines`); browsers and
+bundler setups are unaffected.
 
 ## Choose your style
 
