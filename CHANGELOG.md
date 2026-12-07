@@ -10,10 +10,18 @@ All notable changes to this project will be documented in this file.
   `dist/cjs/index.js`, so CommonJS Node projects and legacy bundlers can load
   the library directly. Also declares `sideEffects: false` and an `engines`
   requirement of `node >= 22`.
+- **CI quality gates.** The parity-gate workflow now also runs ESLint, a
+  package-artifact check (`publint`, `attw`, and a packed-tarball smoke test
+  that installs the tarball and exercises both `require()` and `import`), the
+  runnable example, and a `size-limit` bundle-size budget.
 
 ### Changed
 - **Release automation.** A tag-triggered GitHub Actions workflow now runs the
   parity gate and publishes to npm with provenance.
+- **Per-format type declarations.** The `exports` map now nests a `types`
+  condition under both `import` and `require`, and the CommonJS build emits
+  its own declarations, so CommonJS consumers no longer receive ESM-flavored
+  types.
 
 ## [1.2.2] - 2026-12-04
 
