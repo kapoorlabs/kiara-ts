@@ -24,8 +24,8 @@ and their limits.
 
 **Java-compatible behavior since 1.2.1.** Search results follow the Java
 [Kiara](https://github.com/kapoorlabs/kiara) reference implementation, verified
-by a [live Java-vs-TypeScript contract check](./docs/java-search-parity-plan.md).
-Upgrading from 1.2.0 changes some results, including spelling correction,
+by a [live Java-vs-TypeScript contract check](./docs/java-search-parity-plan.md)
+against Java `kiara` **2.0.16**. Upgrading from 1.2.0 changes some results, including spelling correction,
 keyword case-sensitivity, `minimumMatch`, and duplicate rows; see the
 [1.2.1 migration notes](./CHANGELOG.md#121---2026-11-01).
 
@@ -33,6 +33,14 @@ keyword case-sensitivity, `minimumMatch`, and duplicate rows; see the
 
 ```bash
 npm install @kapoorlabs/kiara-ts
+```
+
+**ESM only.** The package ships as an ES module (`type: "module"`, `dist/index.js` +
+`dist/index.d.ts`). Use `import` in Node ≥ 14 (or bundlers); `require()` is not
+supported. From CommonJS, use a dynamic import:
+
+```js
+const { Store } = await import("@kapoorlabs/kiara-ts");
 ```
 
 ## Choose your style
@@ -58,6 +66,7 @@ Both patterns use the same search engine. **You only need one.**
 - [Worker quick start](#worker-quick-start)
 - [Schema-aware query interpretation](#schema-aware-query-interpretation)
 - [Feature reference and detailed docs](#feature-reference-and-detailed-docs)
+- [FAQ](#faq)
 - [Release and package info](#release-and-package-info)
 - [Contributing](#contributing)
 
@@ -261,6 +270,17 @@ against the schema without reading rows, so a filter panel can report an
 unsupported operator or value up front. See
 [condition validation](./docs/usage.md#condition-validation).
 
+**All operators** (identical names to the Java `kiara` library):
+
+| Operator | Use |
+|---|---|
+| `EQUAL`, `NOT_EQUAL` | Exact match / exclusion |
+| `LESS_THAN`, `LESS_THAN_EQUAL`, `GREATER_THAN`, `GREATER_THAN_EQUAL` | Ordered comparisons |
+| `BETWEEN` | Inclusive range (`lowerValue`/`upperValue`) |
+| `CONTAINS_EITHER`, `CONTAINS_ALL` | List-like fields: any / all of the values |
+| `CONTAINS_EITHER_INCLUDING_NULL` | Like `CONTAINS_EITHER`, also matches rows where the field is null |
+| `NOT_CONTAINS` | List-like fields: none of the values |
+
 ### 3) Add keyword search with typo correction
 
 Spelling correction applies to fields marked `oneEditAway` (or `predictable`),
@@ -352,6 +372,23 @@ See [worker integration](./docs/usage.md#workers) for background execution.
 | Build autocomplete suggestions | [Dictionary and autocomplete](./docs/usage.md#dictionary-and-autocomplete) |
 | Execute requests in a browser worker | [Workers](./docs/usage.md#workers) |
 | Handle failures and inspect a prepared store | [Errors and diagnostics](./docs/usage.md#errors-and-diagnostics) |
+
+Want to see how a real app wires this up? The [live demo](https://kapoor-labs.github.io/kiara-demo/)
+is open source — browse its source in the [kiara-demo repository](https://github.com/kapoorlabs/kiara-demo).
+
+## FAQ
+
+**Why does my keyword search return nothing?**
+Keyword matching is case-sensitive unless the field is `caseInsensitive` (or decorated with `@CaseInsensitive()`). `"Apollo"` will not match a field containing `"apollo"` unless the field opts in.
+
+**Why are my decimal searches missing rows?**
+The default Java numeric mode truncates fractional search keys for parity with the Java library. Use `NormalizationProfile.NATIVE` to preserve decimals.
+
+**Why did an invalid filter silently return zero rows?**
+Conditions run in schema field order and `search()` short-circuits on the first empty match. Call `validateStructuredConditions(schema, conditions)` up front to report unsupported fields, operators, or values to the user instead.
+
+**Does it work in a Web Worker?**
+Yes — indexes and stores are plain objects you can transfer or reconstruct in a worker. See [worker integration](./docs/usage.md#workers); the `InMemoryWorkerAdapter` shown above handles request/response messaging on the current thread.
 
 ## Release and package info
 
