@@ -393,8 +393,8 @@ Yes — indexes and stores are plain objects you can transfer or reconstruct in 
 ## Release and package info
 
 - Package: `@kapoorlabs/kiara-ts`
-- Module type: ESM (`type: module`)
-- Entry points: `dist/index.js` + `dist/index.d.ts`
+- Module type: dual ESM + CommonJS (`import` and `require()` both supported)
+- Entry points: `dist/index.js` (ESM) + `dist/cjs/index.js` (CommonJS) + `dist/index.d.ts`
 - Includes JavaScript and TypeScript declarations; source maps and original TypeScript sources are not included.
 - License: MIT ([LICENSE](./LICENSE))
 

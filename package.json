@@ -2,6 +2,7 @@
   "name": "@kapoorlabs/kiara-ts",
   "version": "1.2.2",
   "private": false,
+  "sideEffects": false,
   "description": "Browser-first TypeScript port of Kiara DB",
   "type": "module",
   "license": "MIT",
@@ -18,7 +19,8 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "require": "./dist/cjs/index.js"
     }
   },
   "files": [
@@ -33,6 +35,9 @@
   ],
   "publishConfig": {
     "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
   },
   "keywords": [
     "kiara",
@@ -49,7 +54,7 @@
     "browser"
   ],
   "scripts": {
-    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json && tsc -p tsconfig.build.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }, null, 2) + '\\n')\"",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run src",
     "test:watch": "vitest src",
