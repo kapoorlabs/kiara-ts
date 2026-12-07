@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- **CommonJS build.** The package now ships a dual ESM + CommonJS build:
+  `import` resolves to `dist/index.js` and `require()` resolves to
+  `dist/cjs/index.js`, so CommonJS Node projects and legacy bundlers can load
+  the library directly. Also declares `sideEffects: false` and an `engines`
+  requirement of `node >= 22`.
+
+### Changed
+- **Release automation.** A tag-triggered GitHub Actions workflow now runs the
+  parity gate and publishes to npm with provenance.
+
 ## [1.2.2] - 2026-12-04
 
 ### Added
