@@ -10,7 +10,7 @@
     "directory": "apps/kiara-visualizer"
   },
   "bin": {
-    "kiara-visualizer": "./bin/kiara-visualizer.mjs"
+    "kiara-visualizer": "bin/kiara-visualizer.mjs"
   },
   "exports": {
     "./adapter": {
