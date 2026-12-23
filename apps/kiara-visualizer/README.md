@@ -24,6 +24,21 @@ await writeFile(
 );
 ```
 
+In a browser app, use the same `exportSnapshot(store, "Products")` call and
+download the JSON:
+
+```js
+import { exportSnapshot } from "@kapoorlabs/kiara-visualizer/adapter";
+
+const snapshot = JSON.stringify(exportSnapshot(store, "Products"));
+const url = URL.createObjectURL(new Blob([snapshot], { type: "application/json" }));
+const link = document.createElement("a");
+link.href = url;
+link.download = "products.kiara.json";
+link.click();
+URL.revokeObjectURL(url);
+```
+
 Then open it from a terminal:
 
 ```bash

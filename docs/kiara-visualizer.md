@@ -17,6 +17,10 @@ import { exportSnapshot } from "@kapoorlabs/kiara-visualizer/adapter";
 await writeFile("products.kiara.json", JSON.stringify(exportSnapshot(store, "Products")));
 ```
 
+In a browser app, serialize `exportSnapshot(store, "Products")` to JSON and
+download it as a file instead. See the
+[browser export example](../README.md#visualize-a-store).
+
 ```bash
 npx @kapoorlabs/kiara-visualizer products.kiara.json
 ```

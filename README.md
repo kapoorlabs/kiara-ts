@@ -10,6 +10,12 @@ library with zero runtime dependencies.
 
 **[Try the live demo](https://kapoor-labs.github.io/kiara-demo/)**: 10,000 products searched in your browser, typos included.
 
+**[Visualize the demo data](https://kapoor-labs.github.io/kiara-demo/#visualize)**:
+explore trie paths for the products currently displayed by the demo.
+
+**[Explore your data with Kiara Data Visualizer](#visualize-a-store)**: inspect
+your store's trie on an interactive canvas with live, schema-driven filters.
+
 **[Write your own queries in the playground](https://kapoor-labs.github.io/kiara-ts-examples/)**: query 5,043 movies or 7,698 airports in an editor with field-aware autocomplete, follow 43 guided examples, or import your own CSV. Nothing to install, and your data stays in the browser.
 
 [![Typing "wireles keybord" gets corrected to wireless keyboard, then brand, color and tag filters are combined](./docs/images/demo.gif)](https://kapoor-labs.github.io/kiara-demo/)
@@ -63,6 +69,7 @@ Both patterns use the same search engine. **You only need one.**
   - [4) Use projections and limits](#4-use-projections-and-limits)
 - [Worker quick start](#worker-quick-start)
 - [Schema-aware query interpretation](#schema-aware-query-interpretation)
+- [Visualize a store](#visualize-a-store)
 - [Feature reference and detailed docs](#feature-reference-and-detailed-docs)
 - [FAQ](#faq)
 - [Release and package info](#release-and-package-info)
@@ -359,13 +366,19 @@ See [worker integration](./docs/usage.md#workers) for background execution.
 
 ## Visualize a store
 
-The companion `@kapoorlabs/kiara-visualizer` package explores a prepared
-store's trie locally. Install it alongside Kiara and export a snapshot from
-the process that owns the store:
+**Kiara Data Visualizer** lets you explore the trie Kiara builds for your
+data. Zoom and pan through the top-down canvas, inspect nodes, and apply
+schema-driven filters to see matching branches update in real time.
+
+The visualizer is a separate npm package. Install it in the app that creates
+your Kiara store (Node.js 22 or newer):
 
 ```bash
 npm install @kapoorlabs/kiara-visualizer
 ```
+
+After your app has loaded its records and prepared `store`, export a snapshot.
+For example, in a Node.js app:
 
 ```js
 import { writeFile } from "node:fs/promises";
@@ -374,14 +387,36 @@ import { exportSnapshot } from "@kapoorlabs/kiara-visualizer/adapter";
 await writeFile("products.kiara.json", JSON.stringify(exportSnapshot(store, "Products")));
 ```
 
+For a browser app, download the snapshot instead:
+
+```js
+import { exportSnapshot } from "@kapoorlabs/kiara-visualizer/adapter";
+
+const snapshot = JSON.stringify(exportSnapshot(store, "Products"));
+const url = URL.createObjectURL(new Blob([snapshot], { type: "application/json" }));
+const link = document.createElement("a");
+link.href = url;
+link.download = "products.kiara.json";
+link.click();
+URL.revokeObjectURL(url);
+```
+
+In either case, open the exported file from a terminal:
+
 ```bash
 npx @kapoorlabs/kiara-visualizer products.kiara.json
 ```
 
+The local server prints its URL and opens your browser; press Ctrl+C to stop it.
+Run `npx @kapoorlabs/kiara-visualizer` without a file to explore included
+samples or import a snapshot. The CLI cannot access another process's
+in-memory store, so export a new snapshot when your data changes.
+
 Snapshots contain schema-field data in an unencrypted file; non-schema
 properties are excluded and custom schema functions and object/array values
-are not supported. See the [visualizer guide](./docs/kiara-visualizer.md)
-for details and privacy considerations.
+are not supported. The server binds to `127.0.0.1`; don't share the printed
+tokenized URL. See the [visualizer guide](./docs/kiara-visualizer.md) for
+details and privacy considerations.
 
 ## Feature reference and detailed docs
 
@@ -399,7 +434,7 @@ for details and privacy considerations.
 | Explore a prepared store's trie interactively in the browser | [Kiara Data Visualizer](./docs/kiara-visualizer.md) |
 
 Want to see how a real app wires this up? The [live demo](https://kapoor-labs.github.io/kiara-demo/)
-is open source — browse its source in the [kiara-demo repository](https://github.com/kapoorlabs/kiara-demo).
+is open source — browse its source in the [kiara-demo repository](https://github.com/kapoor-labs/kiara-demo).
 
 ## FAQ
 
