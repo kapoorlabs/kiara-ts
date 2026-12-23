@@ -357,6 +357,32 @@ console.log(response.result);
 This adapter runs on the current thread; it does not create a Web Worker.
 See [worker integration](./docs/usage.md#workers) for background execution.
 
+## Visualize a store
+
+The companion `@kapoorlabs/kiara-visualizer` package explores a prepared
+store's trie locally. Install it alongside Kiara and export a snapshot from
+the process that owns the store:
+
+```bash
+npm install @kapoorlabs/kiara-visualizer
+```
+
+```js
+import { writeFile } from "node:fs/promises";
+import { exportSnapshot } from "@kapoorlabs/kiara-visualizer/adapter";
+
+await writeFile("products.kiara.json", JSON.stringify(exportSnapshot(store, "Products")));
+```
+
+```bash
+npx @kapoorlabs/kiara-visualizer products.kiara.json
+```
+
+Snapshots contain schema-field data in an unencrypted file; non-schema
+properties are excluded and custom schema functions and object/array values
+are not supported. See the [visualizer guide](./docs/kiara-visualizer.md)
+for details and privacy considerations.
+
 ## Feature reference and detailed docs
 
 | What you want to do | Guide |
@@ -370,6 +396,7 @@ See [worker integration](./docs/usage.md#workers) for background execution.
 | Build autocomplete suggestions | [Dictionary and autocomplete](./docs/usage.md#dictionary-and-autocomplete) |
 | Execute requests in a browser worker | [Workers](./docs/usage.md#workers) |
 | Handle failures and inspect a prepared store | [Errors and diagnostics](./docs/usage.md#errors-and-diagnostics) |
+| Explore a prepared store's trie interactively in the browser | [Kiara Data Visualizer](./docs/kiara-visualizer.md) |
 
 Want to see how a real app wires this up? The [live demo](https://kapoor-labs.github.io/kiara-demo/)
 is open source — browse its source in the [kiara-demo repository](https://github.com/kapoorlabs/kiara-demo).

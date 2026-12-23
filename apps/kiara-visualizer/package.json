@@ -1,0 +1,28 @@
+{
+  "name": "@kapoorlabs/kiara-visualizer",
+  "version": "0.1.0",
+  "description": "Local trie explorer for Kiara TS stores",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kapoorlabs/kiara-ts.git",
+    "directory": "apps/kiara-visualizer"
+  },
+  "bin": {
+    "kiara-visualizer": "./bin/kiara-visualizer.mjs"
+  },
+  "exports": {
+    "./adapter": {
+      "types": "./lib/adapter.d.ts",
+      "import": "./lib/adapter.js"
+    }
+  },
+  "scripts": {
+    "prepack": "npm --prefix ../.. run visualizer:package"
+  },
+  "files": ["bin", "dist", "lib", "README.md"],
+  "engines": { "node": ">=22" },
+  "peerDependencies": { "@kapoorlabs/kiara-ts": "^1.2.2" },
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" }
+}

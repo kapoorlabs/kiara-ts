@@ -1,0 +1,549 @@
+/* Kiara Data Visualizer — layout and components.
+   Color/font values come from design.ts via --kdv-* custom properties. */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--kdv-bg, #f8fafc);
+  color: var(--kdv-fg, #1e3a8a);
+  font-family: var(--kdv-font-body, "Fira Sans", system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow: hidden;
+}
+
+#app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* ---------- Top bar ---------- */
+
+.kdv-topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 56px;
+  padding: 0 20px;
+  background: var(--kdv-card);
+  border-bottom: 1px solid var(--kdv-border);
+  z-index: 20;
+}
+
+.kdv-title {
+  margin: 0;
+  font-family: var(--kdv-font-mono);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--kdv-primary);
+  white-space: nowrap;
+}
+
+.kdv-store-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--kdv-muted);
+  border: 1px solid var(--kdv-border);
+  font-family: var(--kdv-font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--kdv-fg);
+  max-width: 340px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kdv-store-chip .kdv-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--kdv-success);
+  flex: none;
+}
+
+.kdv-topbar-spacer {
+  flex: 1;
+}
+
+/* ---------- Buttons & inputs ---------- */
+
+.kdv-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--kdv-radius-sm);
+  border: 1px solid var(--kdv-border);
+  background: var(--kdv-card);
+  color: var(--kdv-fg);
+  font-family: var(--kdv-font-body);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.kdv-button:hover {
+  background: var(--kdv-muted);
+}
+
+.kdv-button:focus-visible,
+.kdv-select:focus-visible,
+.kdv-input:focus-visible,
+.kdv-icon-button:focus-visible {
+  outline: 2px solid var(--kdv-secondary);
+  outline-offset: 2px;
+}
+
+.kdv-button--primary {
+  background: var(--kdv-primary);
+  border-color: var(--kdv-primary);
+  color: #ffffff;
+}
+
+.kdv-button--primary:hover {
+  background: #1b389b;
+}
+
+.kdv-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--kdv-radius-sm);
+  border: 1px solid var(--kdv-border);
+  background: var(--kdv-card);
+  color: var(--kdv-muted-fg);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.kdv-icon-button:hover {
+  background: var(--kdv-muted);
+  color: var(--kdv-fg);
+}
+
+.kdv-select,
+.kdv-input {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--kdv-radius-sm);
+  border: 1px solid var(--kdv-border);
+  background: var(--kdv-card);
+  color: var(--kdv-fg);
+  font-family: var(--kdv-font-mono);
+  font-size: 12.5px;
+  width: 100%;
+}
+
+.kdv-input::placeholder {
+  color: var(--kdv-muted-fg);
+  opacity: 0.75;
+}
+
+/* ---------- Main area ---------- */
+
+.kdv-main {
+  display: flex;
+  min-height: 0;
+  position: relative;
+}
+
+.kdv-canvas-wrap {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  background:
+    radial-gradient(circle, rgba(30, 64, 175, 0.055) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--kdv-bg);
+}
+
+.kdv-canvas {
+  display: block;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.kdv-canvas:active {
+  cursor: grabbing;
+}
+
+.kdv-error-banner {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 40;
+  align-items: center;
+  gap: 12px;
+  max-width: min(500px, calc(100% - 32px));
+  padding: 12px;
+  background: var(--kdv-card);
+  color: var(--kdv-destructive);
+  border: 1px solid var(--kdv-destructive);
+  border-radius: var(--kdv-radius-sm);
+}
+
+.kdv-error-dismiss {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 20px;
+}
+
+/* ---------- Zoom controls ---------- */
+
+.kdv-zoom-controls {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 10;
+}
+
+.kdv-zoom-controls .kdv-icon-button {
+  background: var(--kdv-card);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+.kdv-zoom-label {
+  font-family: var(--kdv-font-mono);
+  font-size: 11px;
+  text-align: center;
+  color: var(--kdv-muted-fg);
+  padding: 2px 0;
+  user-select: none;
+}
+
+/* ---------- Level guides & stats ---------- */
+
+.kdv-levels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.kdv-level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--kdv-border);
+  font-family: var(--kdv-font-mono);
+  line-height: 1;
+}
+
+.kdv-level-label {
+  display: inline-block;
+  max-width: 40%;
+  margin-left: 12px;
+  padding: 2px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--kdv-muted-fg);
+  background: var(--kdv-bg);
+}
+
+.kdv-stats {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 8px;
+  z-index: 10;
+}
+
+.kdv-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--kdv-card);
+  border: 1px solid var(--kdv-border);
+  font-family: var(--kdv-font-mono);
+  font-size: 12px;
+  color: var(--kdv-fg);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.kdv-stat-chip strong {
+  font-weight: 600;
+  color: var(--kdv-primary);
+}
+
+.kdv-stat-chip--match strong {
+  color: var(--kdv-accent);
+}
+
+/* ---------- Tooltip / popover ---------- */
+
+.kdv-tooltip {
+  position: absolute;
+  pointer-events: none;
+  padding: 10px 12px;
+  border-radius: var(--kdv-radius-md);
+  background: var(--kdv-card);
+  border: 1px solid var(--kdv-border);
+  box-shadow: var(--kdv-shadow-popover);
+  font-family: var(--kdv-font-mono);
+  font-size: 12px;
+  color: var(--kdv-fg);
+  z-index: 30;
+  max-width: 320px;
+  display: none;
+}
+
+.kdv-tooltip.visible {
+  display: block;
+}
+
+.kdv-tooltip .kdv-tooltip-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.kdv-tooltip .kdv-tooltip-row {
+  color: var(--kdv-muted-fg);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ---------- Empty state ---------- */
+
+.kdv-empty {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--kdv-muted-fg);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.kdv-empty.visible {
+  display: flex;
+}
+
+.kdv-empty strong {
+  font-size: 16px;
+  color: var(--kdv-fg);
+  font-weight: 600;
+}
+
+/* ---------- Filter pane ---------- */
+
+.kdv-filters-pane {
+  width: 340px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--kdv-card);
+  border-left: 1px solid var(--kdv-border);
+  transition: width 220ms ease;
+  overflow: hidden;
+  z-index: 15;
+}
+
+.kdv-filters-pane.collapsed {
+  width: 44px;
+}
+
+.kdv-pane-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--kdv-border);
+  min-height: 52px;
+}
+
+.kdv-pane-header h2 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--kdv-fg);
+  white-space: nowrap;
+}
+
+.kdv-pane-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kdv-filters-pane.collapsed .kdv-pane-body,
+.kdv-filters-pane.collapsed .kdv-pane-footer,
+.kdv-filters-pane.collapsed .kdv-pane-header h2 {
+  display: none;
+}
+
+.kdv-filters-pane.collapsed .kdv-pane-header {
+  flex-direction: column;
+  padding: 10px 4px;
+  border-bottom: none;
+}
+
+.kdv-filter-card {
+  border: 1px solid var(--kdv-border);
+  border-radius: var(--kdv-radius-md);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--kdv-card);
+}
+
+.kdv-filter-card.invalid {
+  border-color: var(--kdv-destructive);
+}
+
+.kdv-filter-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.kdv-filter-top .kdv-select {
+  flex: 1;
+}
+
+.kdv-filter-remove {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: var(--kdv-muted-fg);
+  border-radius: var(--kdv-radius-sm);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.kdv-filter-remove:hover {
+  background: var(--kdv-muted);
+  color: var(--kdv-destructive);
+}
+
+.kdv-filter-value-row {
+  display: flex;
+  gap: 8px;
+}
+
+.kdv-field-error {
+  color: var(--kdv-destructive);
+  font-size: 12px;
+  margin: 0;
+}
+
+.kdv-pane-footer {
+  border-top: 1px solid var(--kdv-border);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kdv-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--kdv-muted-fg);
+  cursor: pointer;
+  user-select: none;
+}
+
+.kdv-toggle-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--kdv-primary);
+  cursor: pointer;
+}
+
+/* ---------- Trie SVG ---------- */
+
+.kdv-link {
+  fill: none;
+  stroke: var(--kdv-border);
+  stroke-width: 1.6px;
+}
+
+.kdv-node circle {
+  stroke: var(--kdv-card);
+  stroke-width: 1.5px;
+}
+
+.kdv-node.terminal circle {
+  stroke: var(--kdv-accent);
+  stroke-width: 2.5px;
+}
+
+.kdv-node.selected circle {
+  stroke: var(--kdv-destructive);
+  stroke-width: 3px;
+}
+
+.kdv-node text {
+  font-family: var(--kdv-font-mono);
+  font-size: 11.5px;
+  fill: var(--kdv-fg);
+  paint-order: stroke;
+  stroke: rgba(248, 250, 252, 0.9);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.kdv-node text.kdv-node-count {
+  fill: var(--kdv-muted-fg);
+  font-size: 10.5px;
+}
+
+.kdv-node.off-match {
+  opacity: 0.25;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .kdv-filters-pane,
+  .kdv-button,
+  .kdv-icon-button {
+    transition: none;
+  }
+}

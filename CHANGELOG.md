@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Kiara Data Visualizer app.** A browser app (`apps/kiara-visualizer`, run
+  with `npm run visualizer:dev`) that renders the trie of a prepared store as
+  an interactive, zoomable, pannable explorer: schema-driven filter pane with
+  type-appropriate operators and real-time canvas updates, pruning or
+  highlight modes, node tooltips, collapse/expand, and snapshot import/export.
+  See the [visualizer guide](./docs/kiara-visualizer.md).
+- **Visualizer snapshot adapter and CLI.** Export prepared stores as versioned
+  snapshots and open them with the local `@kapoorlabs/kiara-visualizer` CLI.
+  Version 2 preserves normalization profiles, bigint, and undefined values.
 - **CommonJS build.** The package now ships a dual ESM + CommonJS build:
   `import` resolves to `dist/index.js` and `require()` resolves to
   `dist/cjs/index.js`, so CommonJS Node projects and legacy bundlers can load
