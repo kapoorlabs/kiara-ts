@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import {
   createCondition,
   defineSchema,
@@ -251,3 +252,44 @@ console.log(ignoreIndexErrorCode);
 console.log("");
 console.log("Airport suggestion tokens:");
 console.log(airportSuggestions);
+
+// Equal counts plus set equality catch duplicates without relying on search order.
+function assertMatches(actual, expected, scenario) {
+  assert.equal(actual.length, expected.length, scenario);
+  assert.deepEqual(new Set(actual), new Set(expected), scenario);
+}
+
+const [castAway, apollo] = movieRows;
+assertMatches(structuredResults, [castAway, apollo], "combined year and actor filters");
+assertMatches(keywordResults.matchedKeywords, ["apollo", "mission"], "keyword matches");
+assert.deepEqual(keywordResults.correctedKeywords, { apolo: "apollo" });
+assert.deepEqual(keywordResults.results, [apollo]);
+
+function assertLimited(rows, limit, project, scenario) {
+  assert.equal(rows.length, limit, scenario);
+  assert.equal(new Set(rows.map((row) => row.title ?? row.TITLE)).size, limit, scenario);
+  for (const row of rows) {
+    const movie = movieRows.find(({ title }) => title === (row.title ?? row.TITLE));
+    assert.ok(movie, scenario);
+    assert.deepEqual(row, project(movie), scenario);
+  }
+}
+
+assertLimited(limitedStructuredResults, 1, (row) => row, "structured limit");
+assertLimited(projectionResults, 2, ({ title, rating }) => ({ title, rating }), "typed projection");
+assertLimited(legacyProjectionResults, 2, ({ title, year }) => ({
+  TITLE: title,
+  YEAR: String(year),
+}), "legacy projection");
+
+assertMatches(nullSemanticsResults.scoreNull, ["Unknown", "Partial"], "null scores");
+assertMatches(nullSemanticsResults.tagsEitherIncludingNull, ["Known", "Unknown"], "alpha or null tags");
+assert.deepEqual(rangeAndDateTimeResults, {
+  validDateContains: ["Launch Window"],
+  timeWindowsNotContains: ["Launch Window"],
+});
+assert.equal(ignoreIndexErrorCode, "QUERY_INVALID_CONDITION");
+assert.deepEqual(airportSuggestions, {
+  prefix: ["international"],
+  typoFallback: ["international"],
+});
