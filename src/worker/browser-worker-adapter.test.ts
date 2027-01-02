@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { getEventListeners } from "node:events";
 import { MessageChannel, type MessagePort } from "node:worker_threads";
 import { createCondition } from "../query/condition.js";
 import { Operator } from "../query/operator.js";
@@ -123,6 +124,115 @@ function wrapMessagePort(port: MessagePort): WorkerMessagePort {
     },
   };
 }
+
+describe("BrowserWorkerClient lifecycle", () => {
+  const request = {
+    requestId: "first",
+    storeId: "movies",
+    operation: WorkerOperation.SEARCH,
+    payload: { conditions: [] },
+  } as const;
+
+  it("removes the abort listener before returning a response", async () => {
+    const { clientPort, hostPort } = createConnectedPorts();
+    const client = new BrowserWorkerClient<MovieRow>(clientPort);
+    const post = vi.spyOn(clientPort, "postMessage");
+    const controller = new AbortController();
+    const pending = client.execute(request, { signal: controller.signal });
+    expect(getEventListeners(controller.signal, "abort")).toHaveLength(1);
+
+    const response = { ...request, ok: true, result: [] };
+    hostPort.postMessage({ type: "response", response });
+    expect(await pending).toEqual(response);
+    expect(getEventListeners(controller.signal, "abort")).toHaveLength(0);
+    controller.abort();
+    expect(post).toHaveBeenCalledTimes(1);
+    client.dispose();
+  });
+
+  it("ignores stale aborts from signals without removeEventListener", async () => {
+    const { clientPort, hostPort } = createConnectedPorts();
+    const client = new BrowserWorkerClient<MovieRow>(clientPort);
+    const post = vi.spyOn(clientPort, "postMessage");
+    const controller = new AbortController();
+    const signal = {
+      aborted: false,
+      addEventListener: controller.signal.addEventListener.bind(controller.signal),
+    };
+    const first = client.execute(request, { signal });
+    hostPort.postMessage({ type: "response", response: { ...request, ok: true, result: [] } });
+    await first;
+
+    const second = client.execute(request);
+    controller.abort();
+    expect(post).toHaveBeenCalledTimes(2);
+    client.dispose();
+    await expect(second).resolves.toMatchObject({ errorCode: "CANCELLED" });
+  });
+
+  it("cleans up the listener when dispatch throws", async () => {
+    const port = new MockPort();
+    vi.spyOn(port, "postMessage").mockImplementation(() => {
+      throw new Error("dispatch failed");
+    });
+    const client = new BrowserWorkerClient<MovieRow>(port);
+    const controller = new AbortController();
+    await expect(client.execute(request, { signal: controller.signal })).rejects.toThrow("dispatch failed");
+    expect(getEventListeners(controller.signal, "abort")).toHaveLength(0);
+    client.dispose();
+  });
+
+  it("settles each pending request on disposal and ignores late messages", async () => {
+    const { clientPort, hostPort } = createConnectedPorts();
+    const client = new BrowserWorkerClient<MovieRow>(clientPort);
+    const controller = new AbortController();
+    const onProgress = vi.fn();
+    const post = vi.spyOn(clientPort, "postMessage");
+    const requests = [
+      request,
+      {
+        requestId: "second",
+        storeId: "books",
+        operation: WorkerOperation.KEYWORD_BEST_MATCH,
+        payload: { input: "big" },
+      },
+    ] as const;
+    const settled = vi.fn();
+    for (const item of requests) {
+      void client.execute(item, { signal: controller.signal, onProgress }).then(settled);
+    }
+
+    client.dispose();
+    client.dispose();
+    hostPort.postMessage({ type: "progress", event: { requestId: "first", phase: "running" } });
+    hostPort.postMessage({ type: "response", response: { ...request, ok: true, result: [] } });
+    await Promise.resolve();
+
+    expect(settled).toHaveBeenCalledTimes(2);
+    for (const { requestId, storeId, operation } of requests) {
+      expect(settled).toHaveBeenCalledWith(expect.objectContaining({
+        requestId, storeId, operation, ok: false, errorCode: "CANCELLED",
+      }));
+    }
+    expect(onProgress).not.toHaveBeenCalled();
+    expect(getEventListeners(controller.signal, "abort")).toHaveLength(0);
+    controller.abort();
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+
+  it("cancels new requests after disposal without dispatching them", async () => {
+    const port = new MockPort();
+    const client = new BrowserWorkerClient<MovieRow>(port);
+    const post = vi.spyOn(port, "postMessage");
+    client.dispose();
+    const response = client.execute(request);
+    expect(post).not.toHaveBeenCalled();
+    await expect(response).resolves.toMatchObject({
+      requestId: "first", storeId: "movies", operation: WorkerOperation.SEARCH,
+      ok: false, errorCode: "CANCELLED",
+    });
+  });
+});
 
 describe("Browser worker smoke adapter", () => {
   it("round-trips requests through message ports and emits progress", async () => {
