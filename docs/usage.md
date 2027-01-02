@@ -243,9 +243,26 @@ The default operator is `EQUAL`. Conditions in a search are combined with AND.
 
 | Field family | Operators |
 |---|---|
-| Text, enum, boolean, number and date scalars | Equality, `LESS_THAN`, `LESS_THAN_EQUAL`, `GREATER_THAN`, `GREATER_THAN_EQUAL`, `BETWEEN`, `CONTAINS_EITHER`, `CONTAINS_ALL`, `CONTAINS_EITHER_INCLUDING_NULL` |
-| Collections | All scalar operators, plus `NOT_CONTAINS` |
-| Ranges and range collections | Equality, `CONTAINS_EITHER`, `CONTAINS_ALL`, `NOT_CONTAINS` |
+| Text, enum, boolean, number and date scalars | `EQUAL`, `NOT_EQUAL`, `LESS_THAN`, `LESS_THAN_EQUAL`, `GREATER_THAN`, `GREATER_THAN_EQUAL`, `BETWEEN`, `CONTAINS_EITHER`, `CONTAINS_ALL`, `CONTAINS_EITHER_INCLUDING_NULL` |
+| Collections | `EQUAL`, `NOT_EQUAL`, `LESS_THAN`, `LESS_THAN_EQUAL`, `GREATER_THAN`, `GREATER_THAN_EQUAL`, `BETWEEN`, `CONTAINS_EITHER`, `CONTAINS_ALL`, `CONTAINS_EITHER_INCLUDING_NULL`, `NOT_CONTAINS` |
+| Ranges and range collections | `EQUAL`, `NOT_EQUAL`, `CONTAINS_EITHER`, `CONTAINS_ALL`, `CONTAINS_EITHER_INCLUDING_NULL`, `NOT_CONTAINS` |
+
+`NOT_CONTAINS` is the one operator scalars do not support: it is only
+available on collections and on range fields, where it excludes rows
+containing a matching member. Range fields likewise reject the
+comparison operators (`LESS_THAN`, `LESS_THAN_EQUAL`, `GREATER_THAN`,
+`GREATER_THAN_EQUAL`, and `BETWEEN`); use the containment operators to test
+points against stored intervals instead.
+
+On a range field, `CONTAINS_EITHER` and `CONTAINS_ALL` take point values and
+test them against the stored intervals. `CONTAINS_EITHER_INCLUDING_NULL` is
+also supported on range fields, for Java compatibility, but it reads its
+values as range strings (for example `"10->20"`), not as points.
+
+For example, `NOT_CONTAINS` on a collection field such as `tags` is
+supported and excludes rows containing a matching member. The same operator
+on a scalar field such as `title` is rejected with a
+`QueryValidationError` whose code is `QUERY_INVALID_CONDITION`.
 
 On a scalar, `CONTAINS_EITHER` means "equals any value" and `CONTAINS_ALL`
 means "equals every value". Text comparisons such as `LESS_THAN` compare stored
