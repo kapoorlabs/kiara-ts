@@ -448,6 +448,13 @@ and register the store inside it, and connect `attachBrowserWorkerHost` to a
 instances or schema functions. The bridge supports progress and cancellation;
 cancellation is not a guarantee of interrupting synchronous work immediately.
 
+Call `client.dispose()` when you stop using the client. Pending and future
+requests resolve with `ok: false`, `errorCode: "CANCELLED"` and their original
+request ID, store ID and operation. Repeated disposal is safe. The client
+ignores late replies and sends no new requests. It removes abort listeners
+when requests finish if the signal supports `removeEventListener`. Disposal
+leaves the worker itself running.
+
 ## Errors and diagnostics
 
 Catch `KiaraError` to inspect a library error's `code`, `message`, and `details`.

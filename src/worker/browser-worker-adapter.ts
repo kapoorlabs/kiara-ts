@@ -47,12 +47,16 @@ export type WorkerOutboundEnvelope<T extends object> =
   | WorkerResponseEnvelope<T>;
 
 interface PendingRequest<T extends object> {
+  readonly storeId: string;
+  readonly operation: WorkerRequest<T>["operation"];
+  readonly cleanup: () => void;
   readonly resolve: (response: WorkerResponse<T>) => void;
   readonly onProgress?: (event: WorkerProgressEvent) => void;
 }
 
 export interface AbortSignalLike {
   readonly aborted: boolean;
+  removeEventListener?(type: "abort", listener: () => void): void;
   addEventListener(
     type: "abort",
     listener: () => void,
@@ -87,6 +91,7 @@ export class BrowserWorkerClient<T extends object> {
   private readonly worker: WorkerMessagePort;
   private readonly pendingByRequestId = new Map<string, PendingRequest<T>>();
   private readonly listener: MessageListener;
+  private disposed = false;
 
   public constructor(worker: WorkerMessagePort) {
     this.worker = worker;
@@ -98,56 +103,75 @@ export class BrowserWorkerClient<T extends object> {
       }
 
       if (isWorkerResponseEnvelope<T>(event.data)) {
-        const pending = this.pendingByRequestId.get(event.data.response.requestId);
-        if (pending === undefined) {
-          return;
-        }
-        this.pendingByRequestId.delete(event.data.response.requestId);
-        pending.resolve(event.data.response);
+        this.takePending(event.data.response.requestId)?.resolve(event.data.response);
       }
     };
     this.worker.addEventListener("message", this.listener);
   }
 
+  private takePending(requestId: string): PendingRequest<T> | undefined {
+    const pending = this.pendingByRequestId.get(requestId);
+    this.pendingByRequestId.delete(requestId);
+    pending?.cleanup();
+    return pending;
+  }
+
   public dispose(): void {
+    if (this.disposed) {
+      return;
+    }
+    this.disposed = true;
     this.worker.removeEventListener("message", this.listener);
-    this.pendingByRequestId.clear();
+    for (const [requestId, { storeId, operation }] of this.pendingByRequestId) {
+      this.takePending(requestId)?.resolve({
+        requestId,
+        storeId,
+        operation,
+        ok: false,
+        errorCode: "CANCELLED",
+        message: "Worker client was disposed.",
+      });
+    }
   }
 
   public execute(
     request: WorkerRequest<T>,
     options: BrowserWorkerExecuteOptions = {},
   ): Promise<WorkerResponse<T>> {
-    if (options.signal?.aborted === true) {
+    const { requestId, storeId, operation } = request;
+    const { signal } = options;
+    if (this.disposed || signal?.aborted === true) {
       return Promise.resolve({
-        requestId: request.requestId,
-        storeId: request.storeId,
-        operation: request.operation,
+        requestId,
+        storeId,
+        operation,
         ok: false,
         errorCode: "CANCELLED",
-        message: "Request was cancelled before dispatch.",
+        message: this.disposed ? "Worker client was disposed." : "Request was cancelled before dispatch.",
       });
     }
 
     return new Promise((resolve) => {
-      this.pendingByRequestId.set(request.requestId, {
-        resolve,
-        ...(options.onProgress === undefined ? {} : { onProgress: options.onProgress }),
-      });
-
       const abortListener = (): void => {
-        this.worker.postMessage({
-          type: "cancel",
-          requestId: request.requestId,
-        } satisfies WorkerCancelEnvelope);
+        if (this.pendingByRequestId.get(requestId) === pending) {
+          this.worker.postMessage({ type: "cancel", requestId } satisfies WorkerCancelEnvelope);
+        }
       };
-
-      options.signal?.addEventListener("abort", abortListener, { once: true });
-
-      this.worker.postMessage({
-        type: "request",
-        request,
-      } satisfies WorkerRequestEnvelope<T>);
+      const pending: PendingRequest<T> = {
+        storeId,
+        operation,
+        resolve,
+        cleanup: () => signal?.removeEventListener?.("abort", abortListener),
+        ...(options.onProgress === undefined ? {} : { onProgress: options.onProgress }),
+      };
+      this.pendingByRequestId.set(requestId, pending);
+      try {
+        signal?.addEventListener("abort", abortListener, { once: true });
+        this.worker.postMessage({ type: "request", request } satisfies WorkerRequestEnvelope<T>);
+      } catch (error) {
+        this.takePending(requestId);
+        throw error;
+      }
     });
   }
 }
